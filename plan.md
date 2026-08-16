@@ -1,6 +1,6 @@
 import os
 
-markdown_content = """# LexGuard: Production-Grade Local RAG System
+markdown_content = """# GraphLex AI: Production-Grade Local RAG System
 ## Project Goal
 Build a GDPR-compliant, privacy-first AI Document Assistant for the German 'Mittelstand' using local LLMs and agentic workflows.
 
@@ -50,7 +50,7 @@ Build a GDPR-compliant, privacy-first AI Document Assistant for the German 'Mitt
 ---
 
 ## 🇩🇪 Resume Bullet Points (Copy-Paste)
-**AI Engineer Project | LexGuard – Production-Grade Local RAG System**
+**AI Engineer Project | GraphLex AI – Production-Grade Local RAG System**
 * Developed a **GDPR-compliant** RAG system on **macOS (M3)** using **Python** and **Qdrant**, ensuring 100% data sovereignty.
 * Implemented **Hybrid Search** (Dense + Sparse) to handle complex German compound nouns, improving retrieval precision.
 * Architected an **Agentic Workflow** using **LangGraph** with a self-correction loop to eliminate hallucinations.

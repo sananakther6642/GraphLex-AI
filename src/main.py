@@ -3,31 +3,32 @@ from importlib import import_module
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-app = FastAPI(title="LexGuard Production API")
+app = FastAPI(title="GraphLex AI Production API")
 
 class QueryRequest(BaseModel):
     prompt: str
 
 @app.post("/ask")
-async def ask_lexguard(request: QueryRequest):
+async def ask_graphlex(request: QueryRequest):
     """
     The Production Entry Point: 
     Retrieves, Grades, and Generates using the LangGraph loop.
     """
     try:
+        # Import the compiled graph agent from src.engine
         try:
-            graph_engine = import_module("src.engine").app
-        except ImportError as import_error:
+            from src.engine import graphlex_agent
+        except Exception as import_error:
             raise HTTPException(
                 status_code=500,
-                detail="Graph engine not configured. Add src/engine.py with an `app` graph object.",
+                detail="Graph engine not configured. Ensure src/engine.py exposes `graphlex_agent`.",
             ) from import_error
 
         # Initial state for our Graph
         inputs = {"question": request.prompt, "documents": [], "relevance": "no"}
-        
+
         # Run the Graph (Self-Correction Logic)
-        result = graph_engine.invoke(inputs)
+        result = graphlex_agent.invoke(inputs)
         
         # If the grader found no relevant docs
         if result.get("relevance") == "no":

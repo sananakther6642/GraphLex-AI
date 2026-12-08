@@ -3,7 +3,7 @@ name = "agentic-rag-lexguard"
 version = "1.0.0"
 description = "Agentic RAG for Zero-Shot Document Intelligence featuring Invariant Extraction and Semantic Independence"
 authors = [
-    {name = "Sanan Akther", email = "sananakthar@gmail.com"}
+    {name = "Sanan Akther"}
 ]
 license = {text = "MIT"}
 readme = "README.md"

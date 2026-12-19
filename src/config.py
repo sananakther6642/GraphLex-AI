@@ -1,0 +1,48 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="GRAPHLEX_", env_file=".env", extra="ignore")
+
+    # Chat LLM (vLLM OpenAI-compatible server)
+    llm_base_url: str = "http://localhost:8001/v1"
+    llm_api_key: str = "not-needed"
+    llm_model: str = "Qwen/Qwen2.5-1.5B-Instruct"
+    llm_temperature: float = 0.0
+    llm_timeout: float = 60.0
+    llm_max_retries: int = 2
+
+    # Embedding server (second vLLM instance in --task embed mode)
+    embedding_base_url: str = "http://localhost:8002/v1"
+    embedding_api_key: str = "not-needed"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dim: int = 384
+
+    # Qdrant
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: str | None = None
+    collection_name: str = "graphlex_docs_bge_384"
+
+    # Retrieval / chunking
+    chunk_size: int = 1100
+    chunk_overlap: int = 150
+    retrieval_k: int = 10
+    summary_k: int = 8
+
+    # Streamlit -> FastAPI hop
+    api_base_url: str = "http://localhost:8000"
+
+    # Langfuse (Cloud free tier)
+    langfuse_enabled: bool = False
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+
+    # Blob storage (used from Phase 5 onward)
+    blob_connection_string: str | None = None
+    blob_container: str = "graphlex-docs"
+
+    log_level: str = "INFO"
+
+
+settings = Settings()

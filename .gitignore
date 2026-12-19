@@ -32,9 +32,6 @@ wheels/
 *~
 .DS_Store
 
-# Poetry
-poetry.lock
-
 # Testing
 .pytest_cache/
 .coverage
@@ -46,3 +43,5 @@ data/
 *.pdf
 .env
 .env.local
+plan.md
+WORK_DONE_BY_AI.md

@@ -1,105 +1,139 @@
 # GraphLex AI
 
-GraphLex AI is a local document assistant for PDF ingestion, retrieval, and question answering. It uses Qdrant for vector storage, Ollama for local model inference, and LangGraph for the agent workflow.
+GraphLex AI is a self-hosted document assistant for PDF ingestion, retrieval, and question answering. It serves inference via **vLLM** (OpenAI-compatible, PagedAttention + continuous batching), stores vectors in **Qdrant**, and runs the agent workflow on **LangGraph**. Retrieval is also exposed as an **MCP server** so any MCP client can query the indexed corpus. Designed to run locally via Docker Compose and to deploy to **Azure Kubernetes Service**.
 
-## Features
+## Architecture
 
-- PDF ingestion with page-level chunking and metadata.
-- Qdrant-backed similarity search with optional file filtering.
-- LangGraph agent flow with retrieval, grading, rewriting, and generation.
-- Streamlit interface for uploading documents and asking questions.
-- Local model configuration with `qwen2.5:3b`.
+```mermaid
+flowchart LR
+    UI[Streamlit UI] -->|HTTP| API[FastAPI Agent]
+    API -->|LangGraph| Qdrant[(Qdrant)]
+    API -->|OpenAI-compatible| VLLMChat[vLLM chat server]
+    API -->|OpenAI-compatible| VLLMEmbed[vLLM embed server]
+    MCP[MCP Server] --> Qdrant
+    MCP --> VLLMEmbed
+    MCP -->|HTTP| API
+    API -.trace.-> Langfuse[(Langfuse Cloud)]
+```
+
+## The migration in one diff
+
+Swapping local Ollama for a self-hosted vLLM OpenAI-compatible server is a one-function change, made possible by routing all LLM/embedding construction through `src/config.py`:
+
+```python
+# src/engine.py
+def get_llm() -> ChatOpenAI:
+    return ChatOpenAI(
+        model=settings.llm_model,
+        base_url=settings.llm_base_url,   # -> vLLM's /v1 endpoint
+        api_key=settings.llm_api_key,
+        temperature=settings.llm_temperature,
+    )
+```
 
 ## Tech Stack
 
-- Python 3.11
-- Poetry
-- LangChain and LangGraph
+- Python 3.12, Poetry
+- LangChain / LangGraph
+- vLLM (OpenAI-compatible chat + embedding servers)
 - Qdrant
-- Ollama
 - Streamlit
+- MCP (Model Context Protocol)
+- Langfuse Cloud (tracing)
+- Docker Compose (local), Azure Kubernetes Service (production)
 
 ## Project Layout
 
 ```text
-GraphLex/
+GraphLex AI/
 ├── docker-compose.yml
+├── Dockerfile / Dockerfile.ui / Dockerfile.mcp
+├── Makefile
 ├── pyproject.toml
-├── README.md
 ├── src/
-│   ├── database.py
-│   ├── engine.py
-│   └── ui.py
+│   ├── config.py         # pydantic-settings, single source of truth for all env config
+│   ├── database.py        # Qdrant + embeddings
+│   ├── engine.py           # LangGraph agent + vLLM chat client
+│   ├── main.py              # FastAPI: /ask, /ingest, /health, /ready
+│   ├── ui.py                 # Streamlit, calls the API over HTTP
+│   ├── mcp_server.py          # MCP tools over retrieval
+│   └── observability.py        # Langfuse callback
+├── scripts/
+│   └── reindex.py               # bulk (re)index PDFs
 └── tests/
-    ├── test_agent_logic.py
-    ├── test_agent_traces.py
-    ├── test_final_answer.py
-    └── test_multiple_files.py
+    ├── conftest.py
+    ├── test_engine_nodes.py
+    ├── test_graph_topology.py
+    ├── test_main_api.py
+    └── test_database.py
 ```
 
-## Setup
-
-Install dependencies with Poetry:
+## Local Development
 
 ```bash
 poetry install
+cp .env.example .env   # adjust if not using docker-compose defaults
 ```
 
-Activate the environment if needed:
+Bring up the full stack (Qdrant, vLLM chat, vLLM embed, agent, UI, MCP server):
 
 ```bash
-poetry shell
+make up
+# or: docker compose up -d --build
 ```
 
-## Local Services
+- UI: http://localhost:8501
+- Agent API: http://localhost:8000 (`/ask`, `/ingest`, `/health`, `/ready`)
+- vLLM chat: http://localhost:8001/v1
+- vLLM embed: http://localhost:8002/v1
+- MCP server: http://localhost:8100
 
-Start Qdrant with Docker:
+Run the test suite (no Docker or services required, everything is mocked):
 
 ```bash
-docker compose up -d qdrant
+make test
 ```
 
-Make sure Ollama is running locally and that the `qwen2.5:3b` model is available.
-
-## Usage
-
-Run the Streamlit UI:
+Bulk-index PDFs from `data/`:
 
 ```bash
-poetry run streamlit run src/ui.py
+make reindex
 ```
 
-The UI lets you upload a PDF, index it, and ask questions about the document.
+## MCP Client Setup
 
-## Core Workflow
-
-1. `src/database.py` loads PDFs, splits them into chunks, and stores them in Qdrant.
-2. `src/engine.py` runs the LangGraph agent and handles retrieval, grading, query rewriting, and answer generation.
-3. `src/ui.py` provides the Streamlit interface for upload and chat.
-
-## Test Scripts
-
-The repository includes script-style checks under `tests/`:
-
-- `tests/test_final_answer.py` runs a single end-to-end question.
-- `tests/test_agent_logic.py` checks a positive and negative query.
-- `tests/test_agent_traces.py` prints the final graph state.
-- `tests/test_multiple_files.py` checks file-specific filtering.
-
-Run them with Poetry:
+To query the indexed corpus from Claude Desktop or another MCP client, run the server over stdio:
 
 ```bash
-poetry run python tests/test_final_answer.py
-poetry run python tests/test_agent_logic.py
-poetry run python tests/test_agent_traces.py
-poetry run python tests/test_multiple_files.py
+poetry run python -m src.mcp_server
 ```
 
-## Model Configuration
+Add to your MCP client config (e.g. `claude_desktop_config.json`):
 
-The current default embedding and chat model is `qwen2.5:3b` via Ollama. If you change the model, update the comments and README so they match the code.
+```json
+{
+  "mcpServers": {
+    "graphlex": {
+      "command": "poetry",
+      "args": ["run", "python", "-m", "src.mcp_server"],
+      "cwd": "/path/to/graphlex"
+    }
+  }
+}
+```
+
+Exposed tools: `search_documents`, `list_documents`, `ask`.
+
+## Embedding Model
+
+Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_bge_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+
+## Azure Kubernetes Deployment (planned)
+
+The manifests and runbook are not written yet. The `acr-push`, `k8s-apply` and `azure-up` Makefile targets are drafts for that work. Azure for Students subscriptions have no GPU quota, so the first target is a CPU vLLM tier (`Qwen2.5-1.5B-Instruct` on `Standard_D4s_v3`). It shows PagedAttention, continuous batching and queue-depth autoscaling through the same `vllm:*` Prometheus metrics. A GPU overlay would follow once quota is approved.
 
 ## Notes
 
-- Generated PDFs and Qdrant storage are intentionally ignored in Git.
+- `/ask` returns `answer`, `sources` and `refused`. When the grader finds no relevant context after two query rewrites, `refused` is true and no answer is generated.
+- Generated PDFs and Qdrant storage are intentionally ignored in Git; `poetry.lock` is tracked for reproducible builds.
 - The repository uses `dev` for active implementation work.

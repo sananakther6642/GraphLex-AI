@@ -1,4 +1,4 @@
-.PHONY: up down test lint build reindex acr-push k8s-apply scale-zero azure-up gpu-pool-add cost
+.PHONY: up down test lint eval build reindex acr-push k8s-apply scale-zero azure-up gpu-pool-add cost
 
 up:
 	docker compose up -d --build
@@ -9,8 +9,11 @@ down:
 test:
 	poetry run pytest -v
 
+eval:
+	poetry run python -m evals.run_eval --ingest data/
+
 lint:
-	poetry run ruff check src tests scripts
+	poetry run ruff check src tests scripts evals
 
 build:
 	docker build -t graphlex-agent -f Dockerfile .

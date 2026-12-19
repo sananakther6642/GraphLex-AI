@@ -1,21 +1,15 @@
+import httpx
 import streamlit as st
-import sys
-from pathlib import Path
 
-file_path = Path(__file__).resolve()
-PROJECT_ROOT = file_path.parents[1]
-
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
-from src.database import process_document, search_knowledge
-from src.engine import graphlex_agent
+from src.config import settings
 
 st.set_page_config(page_title="GraphLex AI", page_icon="🧠", layout="wide")
 st.title("🧠 GraphLex AI: Secure Document Intelligence")
 
 if "active_file" not in st.session_state:
     st.session_state.active_file = None
+if "history" not in st.session_state:
+    st.session_state.history = []
 
 st.markdown("---")
 
@@ -24,26 +18,20 @@ with st.sidebar:
     uploaded_file = st.file_uploader("Upload a PDF for analysis", type="pdf")
 
     if st.button("Index Document") and uploaded_file:
-        data_dir = PROJECT_ROOT / "data"
-        data_dir.mkdir(exist_ok=True)
-        save_path = data_dir / uploaded_file.name
-
-        with open(save_path, "wb") as f:
-            f.write(uploaded_file.getbuffer())
-
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-
-        for percent, result in process_document(str(save_path)):
-            progress_bar.progress(percent)
-            if result is None:
-                status_text.text(f"Processing document: {percent}%")
-            elif isinstance(result, int):
-                st.session_state.active_file = uploaded_file.name
-                st.success(f"Successfully indexed {result} structural clusters.")
-                status_text.empty()
-            else:
-                st.error(f"❌ System Fault: {result}")
+        with st.spinner("Indexing document..."):
+            try:
+                resp = httpx.post(
+                    f"{settings.api_base_url}/ingest",
+                    files={"file": (uploaded_file.name, uploaded_file.getvalue(), "application/pdf")},
+                    timeout=120.0,
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                st.session_state.active_file = data["filename"]
+                st.session_state.history = []
+                st.success(f"Successfully indexed {data['chunks_indexed']} chunks.")
+            except httpx.HTTPError as e:
+                st.error(f"❌ System Fault: {e}")
 
 st.header("💬 Chat with your Data")
 
@@ -52,27 +40,42 @@ if st.session_state.active_file:
 else:
     st.info("Please index a document in the sidebar to begin.")
 
-user_input = st.text_input("Enter your question about the uploaded document:")
+for msg in st.session_state.history:
+    with st.chat_message(msg["role"]):
+        st.write(msg["content"])
+        if msg.get("sources"):
+            with st.expander("Sources"):
+                for source in msg["sources"]:
+                    st.markdown(f"{source[:300]}...")
+
+user_input = st.chat_input(
+    "Ask a question about the uploaded document", disabled=not st.session_state.active_file
+)
 
 if user_input and st.session_state.active_file:
-    with st.spinner("GraphLex AI is navigating the document manifold..."):
-        inputs = {
-            "question": user_input,
-            "target_file": st.session_state.active_file,
-            "documents": [],
-            "relevance": "",
-            "loop_count": 0,
-        }
-        result = graphlex_agent.invoke(inputs)
+    st.session_state.history.append({"role": "user", "content": user_input})
+    with st.chat_message("user"):
+        st.write(user_input)
 
-        if result.get("relevance") == "yes":
-            st.chat_message("assistant").write(result["generation"])
+    with st.chat_message("assistant"):
+        with st.spinner("Searching the document..."):
+            try:
+                resp = httpx.post(
+                    f"{settings.api_base_url}/ask",
+                    json={"prompt": user_input, "target_file": st.session_state.active_file},
+                    timeout=120.0,
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                content = data["answer"]
+                sources = [] if data.get("refused") else data.get("sources", [])
+            except httpx.HTTPError as e:
+                content, sources = f"Request failed: {e}", []
 
-            with st.expander("📚 Evidence Manifold & Citations"):
-                docs = search_knowledge(user_input, filter_file=st.session_state.active_file)
-                for doc in docs:
-                    page = doc.metadata.get("page_label", "Unknown")
-                    st.markdown(f"**Page {page}:** {doc.page_content[:300]}...")
-        else:
-            st.warning("🔍 **Final Information Gap**")
-            st.info("The agent attempted multiple query rewrites but could not identify the data.")
+        st.write(content)
+        if sources:
+            with st.expander("Sources"):
+                for source in sources:
+                    st.markdown(f"{source[:300]}...")
+
+    st.session_state.history.append({"role": "assistant", "content": content, "sources": sources})

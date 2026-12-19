@@ -11,43 +11,94 @@ services:
     networks:
       - graphlex-network
 
-  # Optional but highly recommended: Langfuse for Observability
-
-  langfuse:
-    image: langfuse/langfuse:latest
-    container_name: graphlex-obs
-    depends_on:
-      db:
-        condition: service_healthy
+  vllm-chat:
+    image: vllm/vllm-openai:latest
+    container_name: graphlex-vllm-chat
+    command:
+      - "--model=Qwen/Qwen2.5-1.5B-Instruct"
+      - "--device=cpu"
+      - "--port=8000"
+      - "--max-model-len=8192"
     ports:
-      - "3001:3000"
-    environment:
-      - NODE_ENV=production
-      - NEXTAUTH_URL=http://localhost:3001
-      - NEXTAUTH_SECRET=mysecret
-      - SALT=mysalt
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
+      - "8001:8000"
+    volumes:
+      - vllm-cache:/root/.cache/huggingface
+    restart: unless-stopped
     networks:
       - graphlex-network
 
-  db:
-    image: postgres:16
-    container_name: graphlex-obs-db
-    restart: always
-    environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=postgres
+  vllm-embed:
+    image: vllm/vllm-openai:latest
+    container_name: graphlex-vllm-embed
+    command:
+      - "--model=BAAI/bge-small-en-v1.5"
+      - "--task=embed"
+      - "--device=cpu"
+      - "--port=8000"
     ports:
-      - "5433:5432" # Changed to 5433 to avoid conflict with local postgres
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - "8002:8000"
+    volumes:
+      - vllm-cache:/root/.cache/huggingface
+    restart: unless-stopped
+    networks:
+      - graphlex-network
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: graphlex-agent
+    ports:
+      - "8000:8000"
+    environment:
+      - GRAPHLEX_LLM_BASE_URL=http://vllm-chat:8000/v1
+      - GRAPHLEX_EMBEDDING_BASE_URL=http://vllm-embed:8000/v1
+      - GRAPHLEX_QDRANT_URL=http://qdrant:6333
+    depends_on:
+      - qdrant
+      - vllm-chat
+      - vllm-embed
+    restart: unless-stopped
+    networks:
+      - graphlex-network
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    container_name: graphlex-ui
+    ports:
+      - "8501:8501"
+    environment:
+      - GRAPHLEX_API_BASE_URL=http://agent:8000
+    depends_on:
+      - agent
+    restart: unless-stopped
+    networks:
+      - graphlex-network
+
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: graphlex-mcp
+    ports:
+      - "8100:8100"
+    environment:
+      - GRAPHLEX_EMBEDDING_BASE_URL=http://vllm-embed:8000/v1
+      - GRAPHLEX_QDRANT_URL=http://qdrant:6333
+      - GRAPHLEX_API_BASE_URL=http://agent:8000
+    depends_on:
+      - qdrant
+      - vllm-embed
+      - agent
+    restart: unless-stopped
     networks:
       - graphlex-network
 
 networks:
   graphlex-network:
     driver: bridge
+
+volumes:
+  vllm-cache:

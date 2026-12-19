@@ -60,6 +60,10 @@ GraphLex AI/
 │   └── observability.py        # Langfuse callback
 ├── scripts/
 │   └── reindex.py               # bulk (re)index PDFs
+├── evals/
+│   ├── questions.jsonl          # evaluation questions
+│   ├── scoring.py               # keyword scoring and metrics
+│   └── run_eval.py              # runner (in-process or against the API)
 └── tests/
     ├── conftest.py
     ├── test_engine_nodes.py
@@ -127,6 +131,22 @@ Exposed tools: `search_documents`, `list_documents`, `ask`.
 ## Embedding Model
 
 Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_bge_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+
+## Evaluation
+
+`evals/questions.jsonl` holds 25 questions about two sample documents. Each question lists keywords that must appear in the retrieved chunks (`evidence`) and in the answer (`answer`). Some questions have no answer in the document, and the agent should refuse those.
+
+```bash
+make eval                                            # indexes data/, then asks every question in-process
+poetry run python -m evals.run_eval --api http://localhost:8000
+poetry run python -m evals.run_eval --only ds- --min-accuracy 0.8
+```
+
+The report shows answer accuracy, retrieval hit rate, false refusals, correct refusals and latency (p50 and p95). A JSON copy goes to `evals/reports/`. Scoring is plain keyword matching, so a correct answer in different words can be marked wrong. Run it before a change and again after, then compare.
+
+First baseline (30 questions, including 5 local invoice questions): answer accuracy 81%, retrieval hit rate 96%, false refusal rate 15%, correct refusal rate 100%, latency 14s p50 and 31s p95. It ran on `qwen2.5:7b-instruct` and `all-minilm` through Ollama, with 400-character chunks because `all-minilm` has a short context window. Four of the five misses were refusals where the right chunk had been retrieved but the grader said no, so the grading step is the first thing to improve. The fifth was a retrieval miss on an invoice number.
+
+Questions about documents with personal data go in `evals/local/*.jsonl`, which is gitignored. So is `data/`, where the PDFs live, so each person brings their own copies.
 
 ## Azure Kubernetes Deployment (planned)
 

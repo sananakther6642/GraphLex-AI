@@ -130,7 +130,7 @@ Embeddings are served by a second vLLM instance in `--task embed` mode running `
 
 ## Azure Kubernetes Deployment (planned)
 
-The manifests and runbook are not written yet. See [plan.md](plan.md). The `acr-push`, `k8s-apply` and `azure-up` Makefile targets are drafts for that work. Azure for Students subscriptions have no GPU quota, so the first target is a CPU vLLM tier (`Qwen2.5-1.5B-Instruct` on `Standard_D4s_v3`). It shows PagedAttention, continuous batching and queue-depth autoscaling through the same `vllm:*` Prometheus metrics. A GPU overlay would follow once quota is approved.
+The manifests and runbook are not written yet. The `acr-push`, `k8s-apply` and `azure-up` Makefile targets are drafts for that work. Azure for Students subscriptions have no GPU quota, so the first target is a CPU vLLM tier (`Qwen2.5-1.5B-Instruct` on `Standard_D4s_v3`). It shows PagedAttention, continuous batching and queue-depth autoscaling through the same `vllm:*` Prometheus metrics. A GPU overlay would follow once quota is approved.
 
 ## Notes
 

@@ -3,7 +3,7 @@ name = "graphlex-ai"
 version = "0.1.0"
 description = "Production-tier Local RAG for German Market"
 authors = [
-    {name = "Sanan Akther", email = "sananakthar@gmail.com"}
+    {name = "Sanan Akther"}
 ]
 license = {text = "MIT"}
 readme = "README.md"

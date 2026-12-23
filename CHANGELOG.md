@@ -12,7 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 - `lora/train.sh` trains a grader adapter and a German Sie-form tone adapter with mlx-lm. The README has the evaluation results. The tone adapter is not good enough to use.
 
 ### Changed
-- The default collection is now `graphlex_docs_hybrid_384`. Re-index your PDFs after upgrading.
+- The default embedding model is now the multilingual `BAAI/bge-m3` (1024-dim), and the default collection is `graphlex_docs_hybrid_1024`. Re-index your PDFs after upgrading.
 - The grader prompt now accepts context that only partly answers the question, which cut false refusals.
 
 ### Fixed

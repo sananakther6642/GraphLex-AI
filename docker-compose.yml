@@ -31,7 +31,7 @@ services:
     image: vllm/vllm-openai:latest
     container_name: graphlex-vllm-embed
     command:
-      - "--model=BAAI/bge-small-en-v1.5"
+      - "--model=BAAI/bge-m3"
       - "--task=embed"
       - "--device=cpu"
       - "--port=8000"

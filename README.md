@@ -134,7 +134,7 @@ Embeddings are served by a second vLLM instance in `--task embed` mode running `
 
 ## Retrieval
 
-Search combines embeddings with BM25 keyword matching in Qdrant, then a cross-encoder (`bge-reranker-v2-m3-int8`) re-orders the top 30 hits. Both models come from `fastembed` and are downloaded on first use, about 0.6 GB for the reranker. Set `GRAPHLEX_RERANK=false` or `GRAPHLEX_HYBRID_SEARCH=false` to turn either off.
+Search combines embeddings with BM25 keyword matching in Qdrant, and can use a cross-encoder (`bge-reranker-v2-m3-int8`) to re-order the top 30 hits. The reranker is off by default. Turn it on with `GRAPHLEX_RERANK=true`; it downloads about 0.6 GB on first use. Set `GRAPHLEX_HYBRID_SEARCH=false` to search with embeddings only.
 
 | Search on 55 documents | Answer accuracy | Retrieval hit | Correct refusals | Median time per answer |
 |---|---|---|---|---|

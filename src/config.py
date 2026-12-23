@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     summary_k: int = 8
     # Keyword (BM25) search next to the embeddings, and a cross-encoder that re-orders the hits.
     hybrid_search: bool = True
-    rerank: bool = True
+    rerank: bool = False  # doubled answer time without better answers in our eval
     reranker_model: str = "BAAI/bge-reranker-v2-m3-int8"
     rerank_candidates: int = 30
 

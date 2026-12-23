@@ -148,7 +148,7 @@ Latest run (30 questions, including 5 local invoice questions): answer accuracy 
 
 Questions about documents with personal data go in `evals/local/*.jsonl`, which is gitignored. So is `data/`, where the PDFs live, so each person brings their own copies.
 
-## LoRA fine-tuning (in progress)
+## LoRA fine-tuning
 
 Qwen2.5-1.5B-Instruct gets two adapters. The first grades retrieved text and the second answers German questions in Sie-form. The training data comes from synthetic documents written by a larger teacher model, so no real documents are used. Questions that look too much like the evaluation set are dropped.
 
@@ -159,7 +159,21 @@ python -m venv lora/.venv && lora/.venv/bin/pip install mlx-lm
 lora/train.sh                               # Apple Silicon only
 ```
 
-To grade with a separate model, set `GRAPHLEX_GRADER_MODEL` to its name on your LLM server. The adapters have not been evaluated yet.
+To grade with a separate model, set `GRAPHLEX_GRADER_MODEL` to its name on your LLM server. `train.sh` stops at the adapter files. For Ollama, merge each adapter into the base model with `mlx_lm.fuse`, then import the result with `ollama create`.
+
+Results on the 30 evaluation questions (25 public and 5 local), run on an M3 through Ollama:
+
+| Answer model | Grader | Answer accuracy | False refusals |
+|---|---|---|---|
+| 1.5B | 1.5B | 15% | 81% |
+| 1.5B | 1.5B + grader adapter | 46% | 38% |
+| 1.5B + tone adapter | 1.5B + grader adapter | 50% | 38% |
+| 7B | 1.5B + grader adapter | 69% | 27% |
+| 7B | 7B | 92% | 4% |
+
+Correct refusals stayed at 100% in the four new runs and the 7B baseline. The grader adapter is worth using only when a 1.5B model does the answering. With a 7B model, leave `GRAPHLEX_GRADER_MODEL` empty.
+
+The tone adapter should not be used yet. On 15 German questions it used Sie in 6 answers (the untrained model in 2), but the German was often wrong and one answer contained Chinese characters.
 
 ## Azure Kubernetes Deployment (planned)
 

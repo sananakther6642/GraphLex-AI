@@ -4,13 +4,15 @@ from functools import lru_cache
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
-from langchain_qdrant import QdrantVectorStore
+from langchain_qdrant import FastEmbedSparse, QdrantVectorStore, RetrievalMode
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from qdrant_client import QdrantClient, models
 
 from src.config import settings
 
 logger = logging.getLogger(__name__)
+
+SPARSE_NAME = "bm25"
 
 
 @lru_cache(maxsize=1)
@@ -32,11 +34,35 @@ def get_qdrant_client() -> QdrantClient:
 
 @lru_cache(maxsize=1)
 def get_vector_store() -> QdrantVectorStore:
+    hybrid = {}
+    if settings.hybrid_search:
+        hybrid = {
+            "retrieval_mode": RetrievalMode.HYBRID,
+            "sparse_embedding": FastEmbedSparse(model_name="Qdrant/bm25"),
+            "sparse_vector_name": SPARSE_NAME,
+        }
     return QdrantVectorStore(
         client=get_qdrant_client(),
         collection_name=settings.collection_name,
         embedding=get_embeddings(),
+        **hybrid,
     )
+
+
+@lru_cache(maxsize=1)
+def get_reranker():
+    from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+    return TextCrossEncoder(model_name=settings.reranker_model)
+
+
+def _rerank(query: str, docs: list, k: int) -> list:
+    """Order docs by cross-encoder score and keep the best k."""
+    if not docs:
+        return docs
+    scores = list(get_reranker().rerank(query, [d.page_content for d in docs]))
+    ranked = sorted(zip(scores, docs, strict=True), key=lambda pair: pair[0], reverse=True)
+    return [doc for _, doc in ranked[:k]]
 
 
 def ensure_collection() -> None:
@@ -50,11 +76,18 @@ def ensure_collection() -> None:
                 f"Collection '{settings.collection_name}' has vector size {existing_size}, "
                 f"but settings.embedding_dim is {settings.embedding_dim}. Refusing to write."
             )
+        if settings.hybrid_search and SPARSE_NAME not in (info.config.params.sparse_vectors or {}):
+            raise RuntimeError(
+                f"Collection '{settings.collection_name}' has no keyword index. Index into a new collection "
+                "(GRAPHLEX_COLLECTION_NAME) or set GRAPHLEX_HYBRID_SEARCH=false."
+            )
         return
 
+    sparse = {SPARSE_NAME: models.SparseVectorParams(modifier=models.Modifier.IDF)}
     client.create_collection(
         collection_name=settings.collection_name,
         vectors_config=models.VectorParams(size=settings.embedding_dim, distance=models.Distance.COSINE),
+        sparse_vectors_config=sparse if settings.hybrid_search else None,
     )
     logger.info("Created Qdrant collection %s (dim=%d)", settings.collection_name, settings.embedding_dim)
 
@@ -107,7 +140,7 @@ def index_document(file_path: str, display_name: str | None = None, on_progress=
 
 def search_knowledge(query: str, filter_file: str | None = None, k: int | None = None):
     """
-    Perform vector similarity search with optional file-based filtering.
+    Search by meaning and keywords, optionally limited to one file, then rerank.
     """
     qdrant_filter = None
     if filter_file:
@@ -115,4 +148,7 @@ def search_knowledge(query: str, filter_file: str | None = None, k: int | None =
             must=[models.FieldCondition(key="metadata.source_file", match=models.MatchValue(value=filter_file))]
         )
 
-    return get_vector_store().similarity_search(query, k=k or settings.retrieval_k, filter=qdrant_filter)
+    k = k or settings.retrieval_k
+    fetch = max(k, settings.rerank_candidates) if settings.rerank else k
+    docs = get_vector_store().similarity_search(query, k=fetch, filter=qdrant_filter)
+    return _rerank(query, docs, k) if settings.rerank else docs

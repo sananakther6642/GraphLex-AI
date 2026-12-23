@@ -130,7 +130,21 @@ Exposed tools: `search_documents`, `list_documents`, `ask`.
 
 ## Embedding Model
 
-Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_bge_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_hybrid_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+
+## Retrieval
+
+Search combines embeddings with BM25 keyword matching in Qdrant, and can use a cross-encoder (`bge-reranker-v2-m3-int8`) to re-order the top 30 hits. The reranker is off by default. Turn it on with `GRAPHLEX_RERANK=true`; it downloads about 0.6 GB on first use. Set `GRAPHLEX_HYBRID_SEARCH=false` to search with embeddings only.
+
+| Search on 55 documents | Answer accuracy | Retrieval hit | Correct refusals | Median time per answer |
+|---|---|---|---|---|
+| Embeddings only | 62% | 73% | 75% | 16 s |
+| Hybrid | 62% | 81% | 50% | 23 s |
+| Hybrid and reranker | 62% | 77% | 75% | 42 s |
+
+Measured with the 7B model on an M3, without a file filter, over 30 questions. One question is about 4 points, so small differences may be chance. Hybrid search finds the right text more often, but answer accuracy did not change. The reranker did not help here and made answers much slower. With the file filter on, hybrid and reranker together scored 92%.
+
+A collection built before this change has no keyword index. Index your PDFs into the new default collection with `python scripts/reindex.py data/`.
 
 ## Evaluation
 

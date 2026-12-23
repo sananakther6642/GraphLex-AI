@@ -148,6 +148,17 @@ Latest run (30 questions, including 5 local invoice questions): answer accuracy 
 
 Questions about documents with personal data go in `evals/local/*.jsonl`, which is gitignored. So is `data/`, where the PDFs live, so each person brings their own copies.
 
+### Searching across many documents
+
+`--no-filter` searches every indexed document instead of one file, and adds the document's name to each question. Results with the 7B model, `all-minilm` embeddings and 300-character chunks:
+
+| Indexed | Chunks | Answer accuracy | Retrieval hit | False refusals | Correct refusals |
+|---|---|---|---|---|---|
+| 3 documents | 25 | 88% | 96% | 4% | 100% |
+| 55 documents | 5009 | 62% | 73% | 31% | 75% |
+
+Retrieval gets much worse as the corpus grows. Without the document name in the questions, the 55-document run scored 46%.
+
 ## LoRA fine-tuning
 
 Qwen2.5-1.5B-Instruct gets two adapters. The first grades retrieved text and the second answers German questions in Sie-form. The training data comes from synthetic documents written by a larger teacher model, so no real documents are used. Questions that look too much like the evaluation set are dropped.

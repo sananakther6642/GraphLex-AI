@@ -15,6 +15,7 @@ import argparse
 import json
 import sys
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -102,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api", help="Base URL of a running API. Default: call the agent in-process.")
     parser.add_argument("--ingest", type=Path, help="Directory of PDFs to index before running.")
     parser.add_argument("--only", nargs="+", help="Run only questions whose id contains one of these strings.")
+    parser.add_argument("--no-filter", action="store_true", help="Search all documents, and ingest every PDF.")
     parser.add_argument("--min-accuracy", type=float, help="Exit 1 if answer accuracy is below this (0 to 1).")
     args = parser.parse_args(argv)
 
@@ -111,7 +113,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.ingest:
-        ingest(args.ingest, {q.file for q in questions if q.file})
+        files = {q.file for q in questions if q.file}
+        if args.no_filter:
+            files = {pdf.name for pdf in args.ingest.glob("*.pdf")}
+        ingest(args.ingest, files)
+    if args.no_filter:
+        questions = [
+            replace(q, file=None, question=f"{q.scope}: {q.question}" if q.scope else q.question) for q in questions
+        ]
 
     ask = make_api_asker(args.api) if args.api else ask_in_process
     print(f"Running {len(questions)} questions")

@@ -23,6 +23,7 @@ class Question:
     kind: str = "factual"  # factual | summary | unanswerable
     evidence: list[list[str]] = field(default_factory=list)
     answer: list[list[str]] = field(default_factory=list)
+    scope: str = ""  # names the document, used when the search is not filtered to it
 
     @property
     def answerable(self) -> bool:

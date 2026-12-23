@@ -152,3 +152,19 @@ class _QueueLLM:
         from tests.conftest import FakeMessage
 
         return FakeMessage(next(self._responses))
+
+
+def test_grader_model_overrides_llm_model(monkeypatch):
+    import src.engine as engine_module
+
+    bound = {}
+
+    class _Bindable(_QueueLLM):
+        def bind(self, **kwargs):
+            bound.update(kwargs)
+            return self
+
+    monkeypatch.setattr(engine_module.settings, "grader_model", "grader-lora")
+    monkeypatch.setattr(engine_module, "get_llm", lambda: _Bindable(iter(["yes"])))
+    engine_module.grade_node({"question": "q", "documents": ["d"]})
+    assert bound == {"model": "grader-lora"}

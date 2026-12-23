@@ -49,3 +49,6 @@ WORK_DONE_BY_AI.md
 # Evaluation: personal-data questions and run reports stay local
 evals/local/
 evals/reports/
+lora/.venv/
+lora/data/
+lora/adapters/

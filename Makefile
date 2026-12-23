@@ -13,7 +13,7 @@ eval:
 	poetry run python -m evals.run_eval --ingest data/
 
 lint:
-	poetry run ruff check src tests scripts evals
+	poetry run ruff check src tests scripts evals lora
 
 build:
 	docker build -t graphlex-agent -f Dockerfile .

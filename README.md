@@ -148,6 +148,19 @@ Latest run (30 questions, including 5 local invoice questions): answer accuracy 
 
 Questions about documents with personal data go in `evals/local/*.jsonl`, which is gitignored. So is `data/`, where the PDFs live, so each person brings their own copies.
 
+## LoRA fine-tuning (in progress)
+
+Qwen2.5-1.5B-Instruct gets two adapters. The first grades retrieved text and the second answers German questions in Sie-form. The training data comes from synthetic documents written by a larger teacher model, so no real documents are used. Questions that look too much like the evaluation set are dropped.
+
+```bash
+poetry run pip install fpdf2
+poetry run python -m lora.gen_data --n 40   # teacher = the model in GRAPHLEX_LLM_MODEL
+python -m venv lora/.venv && lora/.venv/bin/pip install mlx-lm
+lora/train.sh                               # Apple Silicon only
+```
+
+To grade with a separate model, set `GRAPHLEX_GRADER_MODEL` to its name on your LLM server. The adapters have not been evaluated yet.
+
 ## Azure Kubernetes Deployment (planned)
 
 The manifests and runbook are not written yet. The `acr-push`, `k8s-apply` and `azure-up` Makefile targets are drafts for that work. Azure for Students subscriptions have no GPU quota, so the first target is a CPU vLLM tier (`Qwen2.5-1.5B-Instruct` on `Standard_D4s_v3`). It shows PagedAttention, continuous batching and queue-depth autoscaling through the same `vllm:*` Prometheus metrics. A GPU overlay would follow once quota is approved.

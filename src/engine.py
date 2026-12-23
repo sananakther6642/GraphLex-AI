@@ -89,7 +89,10 @@ def grade_node(state: GraphState):
         ("human", f"<question>{state['question']}</question>\n<context>\n{context}\n</context>"),
     ]
 
-    res = get_llm().invoke(messages)
+    llm = get_llm()
+    if settings.grader_model:
+        llm = llm.bind(model=settings.grader_model)
+    res = llm.invoke(messages)
     decision = res.content.strip().lower()
 
     final_decision = "yes" if "yes" in decision else "no"

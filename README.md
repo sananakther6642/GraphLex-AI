@@ -136,6 +136,14 @@ Embeddings are served by a second vLLM instance in `--task embed` mode running `
 
 Search combines embeddings with BM25 keyword matching in Qdrant, then a cross-encoder (`bge-reranker-v2-m3-int8`) re-orders the top 30 hits. Both models come from `fastembed` and are downloaded on first use, about 0.6 GB for the reranker. Set `GRAPHLEX_RERANK=false` or `GRAPHLEX_HYBRID_SEARCH=false` to turn either off.
 
+| Search on 55 documents | Answer accuracy | Retrieval hit | Correct refusals | Median time per answer |
+|---|---|---|---|---|
+| Embeddings only | 62% | 73% | 75% | 16 s |
+| Hybrid | 62% | 81% | 50% | 23 s |
+| Hybrid and reranker | 62% | 77% | 75% | 42 s |
+
+Measured with the 7B model on an M3, without a file filter, over 30 questions. One question is about 4 points, so small differences may be chance. Hybrid search finds the right text more often, but answer accuracy did not change. The reranker did not help here and made answers much slower. With the file filter on, hybrid and reranker together scored 92%.
+
 A collection built before this change has no keyword index. Index your PDFs into the new default collection with `python scripts/reindex.py data/`.
 
 ## Evaluation

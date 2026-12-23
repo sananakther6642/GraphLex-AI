@@ -16,13 +16,13 @@ class Settings(BaseSettings):
     # Embedding server (second vLLM instance in --task embed mode)
     embedding_base_url: str = "http://localhost:8002/v1"
     embedding_api_key: str = "not-needed"
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
-    embedding_dim: int = 384
+    embedding_model: str = "BAAI/bge-m3"
+    embedding_dim: int = 1024
 
     # Qdrant
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str | None = None
-    collection_name: str = "graphlex_docs_hybrid_384"
+    collection_name: str = "graphlex_docs_hybrid_1024"
 
     # Retrieval / chunking
     chunk_size: int = 1100

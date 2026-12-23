@@ -130,7 +130,7 @@ Exposed tools: `search_documents`, `list_documents`, `ask`.
 
 ## Embedding Model
 
-Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_hybrid_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-m3` (1024-dim, multilingual), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_hybrid_1024` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
 
 ## Retrieval
 
@@ -144,7 +144,17 @@ Search combines embeddings with BM25 keyword matching in Qdrant, and can use a c
 
 Measured with the 7B model on an M3, without a file filter, over 30 questions. One question is about 4 points, so small differences may be chance. Hybrid search finds the right text more often, but answer accuracy did not change. The reranker did not help here and made answers much slower. With the file filter on, hybrid and reranker together scored 92%.
 
-A collection built before this change has no keyword index. Index your PDFs into the new default collection with `python scripts/reindex.py data/`.
+Embedding models compared on the same setup (hybrid search, reranker off, 7B answer model):
+
+| Model and chunk size | 55 documents: accuracy | 55 documents: retrieval hit | One file: accuracy |
+|---|---|---|---|
+| `all-minilm`, 300 | 62% | 81% | 88% |
+| `bge-m3`, 300 | 69% | 88% | 92% |
+| `bge-m3`, 1100 | 64% | 88% | 92% |
+
+`bge-m3` finds the right text more often. The accuracy differences are only one or two questions. `bge-small-en-v1.5`, the earlier default, was not part of this comparison.
+
+A collection built before this change cannot be reused. Index your PDFs into the new default collection with `python scripts/reindex.py data/`.
 
 ## Evaluation
 

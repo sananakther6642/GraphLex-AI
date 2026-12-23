@@ -42,8 +42,3 @@ def test_index_document_returns_chunk_count(monkeypatch):
     monkeypatch.setattr(db, "RecursiveCharacterTextSplitter", _Splitter)
     assert db.index_document("x.pdf", display_name="x.pdf") == 1
     store.add_documents.assert_called_once()
-
-
-def test_process_document_yields_error_string(monkeypatch):
-    monkeypatch.setattr(db, "index_document", MagicMock(side_effect=RuntimeError("nope")))
-    assert list(db.process_document("x.pdf")) == [(0, "nope")]

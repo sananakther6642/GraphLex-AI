@@ -22,13 +22,18 @@ class Settings(BaseSettings):
     # Qdrant
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str | None = None
-    collection_name: str = "graphlex_docs_bge_384"
+    collection_name: str = "graphlex_docs_hybrid_384"
 
     # Retrieval / chunking
     chunk_size: int = 1100
     chunk_overlap: int = 150
     retrieval_k: int = 10
     summary_k: int = 8
+    # Keyword (BM25) search next to the embeddings, and a cross-encoder that re-orders the hits.
+    hybrid_search: bool = True
+    rerank: bool = True
+    reranker_model: str = "BAAI/bge-reranker-v2-m3-int8"
+    rerank_candidates: int = 30
 
     # Streamlit -> FastAPI hop
     api_base_url: str = "http://localhost:8000"

@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-RUN pip install --no-cache-dir poetry==1.8.3 \
+RUN pip install --no-cache-dir poetry==2.2.1 \
     && poetry config virtualenvs.create false
 
 RUN useradd --create-home --uid 1000 graphlex

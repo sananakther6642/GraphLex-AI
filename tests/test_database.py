@@ -42,3 +42,22 @@ def test_index_document_returns_chunk_count(monkeypatch):
     monkeypatch.setattr(db, "RecursiveCharacterTextSplitter", _Splitter)
     assert db.index_document("x.pdf", display_name="x.pdf") == 1
     store.add_documents.assert_called_once()
+
+
+def test_rerank_keeps_best_k(monkeypatch):
+    model = MagicMock()
+    model.rerank.return_value = [0.1, 0.9, 0.5]
+    monkeypatch.setattr(db, "get_reranker", lambda: model)
+    docs = [_page("a"), _page("b"), _page("c")]
+    assert [d.page_content for d in db._rerank("q", docs, 2)] == ["b", "c"]
+
+
+def test_hybrid_refuses_collection_without_keyword_index(monkeypatch):
+    client = MagicMock()
+    params = client.get_collection.return_value.config.params
+    params.vectors.size = db.settings.embedding_dim
+    params.sparse_vectors = None
+    monkeypatch.setattr(db, "get_qdrant_client", lambda: client)
+    monkeypatch.setattr(db.settings, "hybrid_search", True)
+    with pytest.raises(RuntimeError, match="keyword index"):
+        db.ensure_collection()

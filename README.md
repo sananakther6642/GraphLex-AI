@@ -130,7 +130,13 @@ Exposed tools: `search_documents`, `list_documents`, `ask`.
 
 ## Embedding Model
 
-Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_bge_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+Embeddings are served by a second vLLM instance in `--task embed` mode running `BAAI/bge-small-en-v1.5` (384-dim), not the chat model. A chat model used as an embedder (the old setup) produces poor-quality, oversized vectors. The collection name `graphlex_docs_hybrid_384` is dimension-tagged; `ensure_collection()` refuses to write if the configured dimension doesn't match the live collection.
+
+## Retrieval
+
+Search combines embeddings with BM25 keyword matching in Qdrant, then a cross-encoder (`bge-reranker-v2-m3-int8`) re-orders the top 30 hits. Both models come from `fastembed` and are downloaded on first use, about 0.6 GB for the reranker. Set `GRAPHLEX_RERANK=false` or `GRAPHLEX_HYBRID_SEARCH=false` to turn either off.
+
+A collection built before this change has no keyword index. Index your PDFs into the new default collection with `python scripts/reindex.py data/`.
 
 ## Evaluation
 

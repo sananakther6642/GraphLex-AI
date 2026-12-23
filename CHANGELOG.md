@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 
 ## [Unreleased]
 
+### Added
+- `GRAPHLEX_GRADER_MODEL` setting, so grading can use a different model from answering.
+- `lora/gen_data.py` writes synthetic German and English business documents and LoRA training data from them.
+- `lora/train.sh` trains a grader adapter and a German Sie-form tone adapter with mlx-lm. The README has the evaluation results. The tone adapter is not good enough to use.
+
+### Changed
+- The grader prompt now accepts context that only partly answers the question, which cut false refusals.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

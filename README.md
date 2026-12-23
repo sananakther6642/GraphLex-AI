@@ -144,9 +144,36 @@ poetry run python -m evals.run_eval --only ds- --min-accuracy 0.8
 
 The report shows answer accuracy, retrieval hit rate, false refusals, correct refusals and latency (p50 and p95). A JSON copy goes to `evals/reports/`. Scoring is plain keyword matching, so a correct answer in different words can be marked wrong. Run it before a change and again after, then compare.
 
-First baseline (30 questions, including 5 local invoice questions): answer accuracy 81%, retrieval hit rate 96%, false refusal rate 15%, correct refusal rate 100%, latency 14s p50 and 31s p95. It ran on `qwen2.5:7b-instruct` and `all-minilm` through Ollama, with 400-character chunks because `all-minilm` has a short context window. Four of the five misses were refusals where the right chunk had been retrieved but the grader said no, so the grading step is the first thing to improve. The fifth was a retrieval miss on an invoice number.
+Latest run (30 questions, including 5 local invoice questions): answer accuracy 92%, retrieval hit rate 96%, false refusal rate 4%, correct refusal rate 100%, latency 17s p50 and 36s p95. The first run scored 81% with 15% false refusals, before the grader prompt was loosened. It ran on `qwen2.5:7b-instruct` and `all-minilm` through Ollama, with 400-character chunks because `all-minilm` has a short context window. The two remaining misses are a refusal on the inverted-index compression question and a retrieval miss on an invoice number.
 
 Questions about documents with personal data go in `evals/local/*.jsonl`, which is gitignored. So is `data/`, where the PDFs live, so each person brings their own copies.
+
+## LoRA fine-tuning
+
+Qwen2.5-1.5B-Instruct gets two adapters. The first grades retrieved text and the second answers German questions in Sie-form. The training data comes from synthetic documents written by a larger teacher model, so no real documents are used. Questions that look too much like the evaluation set are dropped.
+
+```bash
+poetry run pip install fpdf2
+poetry run python -m lora.gen_data --n 40   # teacher = the model in GRAPHLEX_LLM_MODEL
+python -m venv lora/.venv && lora/.venv/bin/pip install mlx-lm
+lora/train.sh                               # Apple Silicon only
+```
+
+To grade with a separate model, set `GRAPHLEX_GRADER_MODEL` to its name on your LLM server. `train.sh` stops at the adapter files. For Ollama, merge each adapter into the base model with `mlx_lm.fuse`, then import the result with `ollama create`.
+
+Results on the 30 evaluation questions (25 public and 5 local), run on an M3 through Ollama:
+
+| Answer model | Grader | Answer accuracy | False refusals |
+|---|---|---|---|
+| 1.5B | 1.5B | 15% | 81% |
+| 1.5B | 1.5B + grader adapter | 46% | 38% |
+| 1.5B + tone adapter | 1.5B + grader adapter | 50% | 38% |
+| 7B | 1.5B + grader adapter | 69% | 27% |
+| 7B | 7B | 92% | 4% |
+
+Correct refusals stayed at 100% in the four new runs and the 7B baseline. The grader adapter is worth using only when a 1.5B model does the answering. With a 7B model, leave `GRAPHLEX_GRADER_MODEL` empty.
+
+The tone adapter should not be used yet. On 15 German questions it used Sie in 6 answers (the untrained model in 2), but the German was often wrong and one answer contained Chinese characters.
 
 ## Azure Kubernetes Deployment (planned)
 

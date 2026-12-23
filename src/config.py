@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="GRAPHLEX_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="GRAPHLEX_", env_file=".env", env_ignore_empty=True, extra="ignore")
 
     # Chat LLM (vLLM OpenAI-compatible server)
     llm_base_url: str = "http://localhost:8001/v1"
@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     llm_timeout: float = 60.0
     llm_max_retries: int = 2
+    grader_model: str | None = None  # e.g. a LoRA adapter; falls back to llm_model
 
     # Embedding server (second vLLM instance in --task embed mode)
     embedding_base_url: str = "http://localhost:8002/v1"

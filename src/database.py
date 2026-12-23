@@ -105,16 +105,6 @@ def index_document(file_path: str, display_name: str | None = None, on_progress=
     return len(all_chunks)
 
 
-def process_document(file_path: str, display_name: str | None = None):
-    """Generator wrapper kept for callers that want (percent, result) tuples."""
-    try:
-        chunk_count = index_document(file_path, display_name, on_progress=None)
-        yield 100, chunk_count
-    except Exception as e:
-        logger.exception("Failed to process document %s", file_path)
-        yield 0, str(e)
-
-
 def search_knowledge(query: str, filter_file: str | None = None, k: int | None = None):
     """
     Perform vector similarity search with optional file-based filtering.

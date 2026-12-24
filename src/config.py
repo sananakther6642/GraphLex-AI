@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = 150
     retrieval_k: int = 10
     summary_k: int = 8
+    # With no file selected, ask which document is meant instead of answering from any of them.
+    ask_which_document: bool = True
     # Keyword (BM25) search next to the embeddings, and a cross-encoder that re-orders the hits.
     hybrid_search: bool = True
     rerank: bool = False  # doubled answer time without better answers in our eval

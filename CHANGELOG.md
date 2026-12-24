@@ -4,7 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
+- Answers list the file and page they came from, and the web page can search all documents.
+- With no file selected, a question that does not say which document it means gets a list of likely files instead of an answer.
+- German evaluation questions.
 - Hybrid search (embeddings and BM25 keywords), and an optional cross-encoder reranker that is off by default.
 - `--no-filter` option for the eval, which searches every indexed document and names the intended one in each question.
 - `GRAPHLEX_GRADER_MODEL` setting, so grading can use a different model from answering.
@@ -16,6 +21,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 - The grader prompt now accepts context that only partly answers the question, which cut false refusals.
 
 ### Fixed
+- The MCP server in Docker is now reachable. Its port is published to the local machine only.
+- Docker Compose uses the CPU build of vLLM with flags that current versions accept.
 - Docker images build again. They install with Poetry 2.2.1, which can read `pyproject.toml`.
 
 ## [1.0.0] - 2026-12-20

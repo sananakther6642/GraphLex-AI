@@ -7,7 +7,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from src.config import settings
-from src.database import get_qdrant_client, index_document
+from src.database import get_qdrant_client, index_document, list_documents
 from src.engine import ask_graphlex
 
 logging.basicConfig(level=settings.log_level)
@@ -45,6 +45,11 @@ async def ready():
     return {"status": "ready"}
 
 
+@app.get("/documents")
+def documents():
+    return {"documents": list_documents()}
+
+
 @app.post("/ask")
 def ask(request: QueryRequest):
     """
@@ -54,16 +59,29 @@ def ask(request: QueryRequest):
     try:
         result = ask_graphlex(request.prompt, target_file=request.target_file)
 
+        if choices := result.get("choices"):
+            return {
+                "answer": "Which document do you mean? Possible matches: " + ", ".join(choices),
+                "sources": [],
+                "citations": [],
+                "choices": choices,
+                "refused": True,
+            }
+
         if result.get("relevance") != "yes" or not result.get("generation"):
             return {
                 "answer": "I'm sorry, but I couldn't find any relevant information in the internal documents to answer this safely.",
                 "sources": [],
+                "citations": [],
+                "choices": [],
                 "refused": True,
             }
 
         return {
             "answer": result["generation"],
             "sources": result["documents"],
+            "citations": result.get("citations", []),
+            "choices": [],
             "refused": False,
         }
     except Exception as e:

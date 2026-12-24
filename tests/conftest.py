@@ -3,6 +3,12 @@ from unittest.mock import MagicMock
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def single_document(monkeypatch):
+    """No Qdrant in tests: behave as if one document is indexed."""
+    monkeypatch.setattr("src.engine.list_documents", list)
+
+
 class FakeMessage:
     def __init__(self, content: str):
         self.content = content

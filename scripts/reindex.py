@@ -1,8 +1,8 @@
 """Bulk (re)index PDFs into Qdrant using the configured embedding server.
 
 Usage:
-    poetry run python scripts/reindex.py data/
-    poetry run python scripts/reindex.py data/invoice.pdf
+    poetry run python -m scripts.reindex data/
+    poetry run python -m scripts.reindex data/invoice.pdf
 
 Also used as the entrypoint for the Kubernetes ingest Job (Phase 5), pointed at a
 directory synced from Azure Blob storage.
@@ -32,7 +32,7 @@ def reindex_path(path: Path) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python scripts/reindex.py <path-to-pdf-or-directory>")
+        print("Usage: python -m scripts.reindex <path-to-pdf-or-directory>")
         sys.exit(1)
 
     reindex_path(Path(sys.argv[1]))

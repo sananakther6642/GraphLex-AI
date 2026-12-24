@@ -92,6 +92,10 @@ make up
 - vLLM embed: http://localhost:8002/v1
 - MCP server: http://localhost:8100
 
+None of these has a login, so Docker publishes them to your own machine only. The first start needs about 12 GB of memory for Docker.
+
+The stack answers with `Qwen2.5-1.5B-Instruct`, which runs on CPU but scored low in our evaluation. With enough memory or a GPU, pick a larger model with `CHAT_MODEL=Qwen/Qwen2.5-7B-Instruct make up`.
+
 Run the test suite (no Docker or services required, everything is mocked):
 
 ```bash

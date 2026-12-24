@@ -168,3 +168,27 @@ def test_grader_model_overrides_llm_model(monkeypatch):
     monkeypatch.setattr(engine_module, "get_llm", lambda: _Bindable(iter(["yes"])))
     engine_module.grade_node({"question": "q", "documents": ["d"]})
     assert bound == {"model": "grader-lora"}
+
+
+def test_unclear_question_without_file_asks_which_document(monkeypatch, fake_llm, fake_search_knowledge, fake_doc):
+    import src.engine as engine_module
+
+    monkeypatch.setattr(engine_module, "list_documents", lambda: ["a.pdf", "b.pdf"])
+    fake_search_knowledge([fake_doc("x", "a.pdf"), fake_doc("y", "b.pdf"), fake_doc("z", "a.pdf")])
+    fake_llm(["unclear"])
+
+    result = engine_module.ask_graphlex("What is the total?")
+
+    assert result["choices"] == ["a.pdf", "b.pdf"] and result["relevance"] == "unclear"
+
+
+def test_selected_file_skips_the_which_document_check(monkeypatch, fake_llm, fake_search_knowledge, fake_doc):
+    import src.engine as engine_module
+
+    monkeypatch.setattr(engine_module, "list_documents", lambda: ["a.pdf", "b.pdf"])
+    fake_search_knowledge([fake_doc("total 5", "a.pdf", 3)])
+    fake_llm(["yes", "5"])
+
+    result = engine_module.ask_graphlex("What is the total?", target_file="a.pdf")
+
+    assert result["generation"] == "5" and result["citations"] == [{"file": "a.pdf", "page": 3}]

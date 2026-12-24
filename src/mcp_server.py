@@ -13,8 +13,7 @@ import argparse
 
 from mcp.server.fastmcp import FastMCP
 
-from src.config import settings
-from src.database import get_qdrant_client, search_knowledge
+from src.database import list_documents, search_knowledge
 from src.engine import ask_graphlex
 
 mcp = FastMCP("graphlex-retrieval")
@@ -38,31 +37,10 @@ def search_documents(query: str, source_file: str | None = None, k: int = 10) ->
     ]
 
 
-@mcp.tool()
-def list_documents() -> list[str]:
+@mcp.tool(name="list_documents")
+def list_indexed_documents() -> list[str]:
     """List the distinct source filenames currently indexed in the corpus."""
-    client = get_qdrant_client()
-    if not client.collection_exists(settings.collection_name):
-        return []
-
-    seen: set[str] = set()
-    next_offset = None
-    while True:
-        points, next_offset = client.scroll(
-            collection_name=settings.collection_name,
-            with_payload=True,
-            with_vectors=False,
-            limit=256,
-            offset=next_offset,
-        )
-        for point in points:
-            source = (point.payload or {}).get("metadata", {}).get("source_file")
-            if source:
-                seen.add(source)
-        if next_offset is None:
-            break
-
-    return sorted(seen)
+    return list_documents()
 
 
 @mcp.tool()
@@ -77,10 +55,12 @@ def ask(question: str, target_file: str | None = None) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--transport", default="stdio", choices=["stdio", "streamable-http"])
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8100)
     args = parser.parse_args()
 
     if args.transport == "streamable-http":
+        mcp.settings.host = args.host
         mcp.settings.port = args.port
         mcp.run(transport="streamable-http")
     else:

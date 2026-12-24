@@ -107,6 +107,31 @@ def _delete_existing_chunks(file_name: str) -> None:
     )
 
 
+def list_documents() -> list[str]:
+    """Return the distinct source filenames in the collection."""
+    client = get_qdrant_client()
+    if not client.collection_exists(settings.collection_name):
+        return []
+
+    seen: set[str] = set()
+    offset = None
+    while True:
+        points, offset = client.scroll(
+            collection_name=settings.collection_name,
+            scroll_filter=None,
+            limit=256,
+            offset=offset,
+            with_payload=["metadata"],
+            with_vectors=False,
+        )
+        for point in points:
+            name = (point.payload or {}).get("metadata", {}).get("source_file")
+            if name:
+                seen.add(name)
+        if offset is None:
+            return sorted(seen)
+
+
 def index_document(file_path: str, display_name: str | None = None, on_progress=None) -> int:
     """Index a PDF into Qdrant and return the number of chunks. Raises on failure."""
     ensure_collection()

@@ -16,7 +16,7 @@ def test_ask_answer(monkeypatch):
         main, "ask_graphlex", lambda q, target_file=None: {"relevance": "yes", "generation": "42", "documents": ["d"]}
     )
     body = client.post("/ask", json={"prompt": "q"}).json()
-    assert body == {"answer": "42", "sources": ["d"], "refused": False}
+    assert body == {"answer": "42", "sources": ["d"], "citations": [], "choices": [], "refused": False}
 
 
 def test_ask_refusal(monkeypatch):

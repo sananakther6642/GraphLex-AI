@@ -156,6 +156,10 @@ Embedding models compared on the same setup (hybrid search, reranker off, 7B ans
 
 A collection built before this change cannot be reused. Index your PDFs into the new default collection with `python -m scripts.reindex data/`.
 
+## Which document
+
+Each answer lists the file and page of the text it used. When no file is selected and more than one is indexed, the model first checks whether the question says which document it means. If it does not ("What is the total amount due?"), the reply lists the likely files and asks you to pick one. In a test on the 30 English evaluation questions, the check flagged 25 of the questions without a document name and 2 of those with one. Set `GRAPHLEX_ASK_WHICH_DOCUMENT=false` to turn it off.
+
 ## Evaluation
 
 `evals/questions.jsonl` holds 25 questions about two sample documents. Each question lists keywords that must appear in the retrieved chunks (`evidence`) and in the answer (`answer`). Some questions have no answer in the document, and the agent should refuse those.

@@ -154,7 +154,7 @@ Embedding models compared on the same setup (hybrid search, reranker off, 7B ans
 
 `bge-m3` finds the right text more often. The accuracy differences are only one or two questions. `bge-small-en-v1.5`, the earlier default, was not part of this comparison.
 
-A collection built before this change cannot be reused. Index your PDFs into the new default collection with `python scripts/reindex.py data/`.
+A collection built before this change cannot be reused. Index your PDFs into the new default collection with `python -m scripts.reindex data/`.
 
 ## Evaluation
 

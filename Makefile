@@ -21,7 +21,7 @@ build:
 	docker build -t graphlex-mcp -f Dockerfile.mcp .
 
 reindex:
-	poetry run python scripts/reindex.py data/
+	poetry run python -m scripts.reindex data/
 
 # --- Azure (draft: k8s/ manifests do not exist yet;  requires az CLI login and $$ACR_NAME / $$RG / $$AKS_NAME set) ---
 

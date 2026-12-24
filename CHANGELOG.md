@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 
 ## [Unreleased]
 
+### Changed
+- Docker Compose publishes every port to the local machine only, and pins the Qdrant and vLLM versions.
+- `CHAT_MODEL` picks the chat model in Docker Compose.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

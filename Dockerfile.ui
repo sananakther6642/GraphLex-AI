@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 RUN pip install --no-cache-dir poetry==2.2.1 \
     && poetry config virtualenvs.create false

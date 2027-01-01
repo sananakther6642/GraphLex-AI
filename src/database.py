@@ -146,10 +146,16 @@ def index_document(file_path: str, display_name: str | None = None, on_progress=
         separators=["\n\n", "\n", "•", " ", ""],
     )
 
+    # Each chunk names its document, so search can tell similar files apart.
+    first_page = raw_docs[0].page_content if raw_docs else ""
+    title = next((line.strip() for line in first_page.splitlines() if line.strip()), "")[:100]
+    header = f"{os.path.splitext(file_name)[0]} | {title}\n"
+
     all_chunks = []
     for i, page in enumerate(raw_docs):
         page_chunks = splitter.split_documents([page])
         for chunk in page_chunks:
+            chunk.page_content = header + chunk.page_content
             chunk.metadata["source_file"] = file_name
             chunk.metadata["page_label"] = i + 1
         all_chunks.extend(page_chunks)

@@ -72,15 +72,24 @@ def _cite(docs: list) -> list[dict]:
     return [{"file": d.metadata.get("source_file"), "page": d.metadata.get("page_label")} for d in docs]
 
 
-def which_document(question: str) -> list[str]:
-    """Candidate files if the question could be about many documents, else an empty list."""
-    if not settings.ask_which_document or len(list_documents()) < 2:
-        return []
-    reply = get_llm().invoke([("system", _UNCLEAR_SYSTEM), ("human", question)]).content
-    if "unclear" not in reply.lower():
-        return []
-    docs = search_knowledge(query=question, k=settings.retrieval_k)
-    return list(dict.fromkeys(d.metadata.get("source_file") for d in docs))[:5]
+def choose_document(question: str) -> tuple[str | None, list[str]]:
+    """With no file selected, return the one file to answer from, or the files to ask the user about.
+
+    Both are empty when there is at most one document, or both checks are switched off.
+    """
+    if not (settings.ask_which_document or settings.one_document_per_answer) or len(list_documents()) < 2:
+        return None, []
+
+    hits = search_knowledge(query=question, k=settings.retrieval_k)
+    files = list(dict.fromkeys(d.metadata.get("source_file") for d in hits))[:5]
+
+    if settings.ask_which_document:
+        reply = get_llm().invoke([("system", _UNCLEAR_SYSTEM), ("human", question)]).content
+        if "unclear" in reply.lower():
+            return None, files
+    if settings.one_document_per_answer and files:
+        return files[0], []
+    return None, []
 
 
 def retrieve_node(state: GraphState):
@@ -257,8 +266,10 @@ graphlex_agent = workflow.compile()
 
 def ask_graphlex(question: str, target_file: str | None = None) -> dict:
     """Run the agent for a single question and return the full result state."""
-    if target_file is None and (choices := which_document(question)):
-        return {"relevance": "unclear", "choices": choices, "documents": [], "citations": [], "generation": ""}
+    if target_file is None:
+        target_file, choices = choose_document(question)
+        if choices:
+            return {"relevance": "unclear", "choices": choices, "documents": [], "citations": [], "generation": ""}
     inputs = {
         "question": question,
         "target_file": target_file,

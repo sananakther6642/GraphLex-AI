@@ -199,6 +199,9 @@ A clear question is then answered from one document only, the one with the best 
 |---|---|---|---|
 | All documents mixed | 61% | 81% | 4 of 7 |
 | One document per answer | 67% | 72% | 6 of 7 |
+| One document per answer, file names in the text | 78% | 78% | 7 of 7 |
+
+The last row comes from starting every indexed chunk with its file name and first line, so search can tell similar files apart. With a file selected, the same index scored 97% accuracy and 97% retrieval hit. The test questions name their document, sometimes in words close to the file name, so your own questions may gain less. If you indexed documents before this change, run `make reindex`.
 
 When the best hit is in the wrong document, the right text is missed, and a question that needs several documents cannot be answered this way. Set `GRAPHLEX_ONE_DOCUMENT_PER_ANSWER=false` to mix documents again.
 

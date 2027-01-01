@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 ## [Unreleased]
 
 ### Changed
+- With no file selected, each answer now comes from one document, which makes the app refuse more unanswerable questions. `GRAPHLEX_ONE_DOCUMENT_PER_ANSWER=false` restores the old behaviour.
 - Docker Compose publishes every port to the local machine only, and pins the Qdrant and vLLM versions.
 - `CHAT_MODEL` picks the chat model in Docker Compose.
 

@@ -192,3 +192,13 @@ def test_selected_file_skips_the_which_document_check(monkeypatch, fake_llm, fak
     result = engine_module.ask_graphlex("What is the total?", target_file="a.pdf")
 
     assert result["generation"] == "5" and result["citations"] == [{"file": "a.pdf", "page": 3}]
+
+
+def test_clear_question_is_answered_from_the_top_hit_document(monkeypatch, fake_llm, fake_search_knowledge, fake_doc):
+    import src.engine as engine_module
+
+    monkeypatch.setattr(engine_module, "list_documents", lambda: ["a.pdf", "b.pdf"])
+    fake_search_knowledge([fake_doc("y", "b.pdf"), fake_doc("x", "a.pdf")])
+    fake_llm(["clear"])
+
+    assert engine_module.choose_document("What does the Bravo invoice total?") == ("b.pdf", [])

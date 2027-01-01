@@ -42,6 +42,7 @@ def test_index_document_returns_chunk_count(monkeypatch):
     monkeypatch.setattr(db, "RecursiveCharacterTextSplitter", _Splitter)
     assert db.index_document("x.pdf", display_name="x.pdf") == 1
     store.add_documents.assert_called_once()
+    assert store.add_documents.call_args[0][0][0].page_content == "x | hello world\nhello world"
 
 
 def test_rerank_keeps_best_k(monkeypatch):

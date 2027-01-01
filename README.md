@@ -96,6 +96,35 @@ None of these has a login, so Docker publishes them to your own machine only. Th
 
 The stack answers with `Qwen2.5-1.5B-Instruct`, which runs on CPU but scored low in our evaluation. With enough memory or a GPU, pick a larger model with `CHAT_MODEL=Qwen/Qwen2.5-7B-Instruct make up`.
 
+### On a Mac with Ollama and the 7B model
+
+Use this for real work. Docker on a Mac cannot use the GPU, and Ollama can. We tested it on a Mac with 24 GB of memory.
+
+```bash
+ollama pull qwen2.5:7b-instruct
+ollama pull bge-m3
+docker compose up -d qdrant
+```
+
+Set these lines in `.env`:
+
+```bash
+GRAPHLEX_LLM_BASE_URL=http://localhost:11434/v1
+GRAPHLEX_LLM_MODEL=qwen2.5:7b-instruct
+GRAPHLEX_LLM_TIMEOUT=600
+GRAPHLEX_EMBEDDING_BASE_URL=http://localhost:11434/v1
+GRAPHLEX_EMBEDDING_MODEL=bge-m3
+```
+
+Then run each of these in its own terminal, with the Ollama app (or `ollama serve`) running:
+
+```bash
+poetry run python -m uvicorn src.main:app --port 8000
+poetry run python -m streamlit run src/ui.py
+```
+
+Open http://localhost:8501. `make reindex` adds the PDFs in `data/`.
+
 Run the test suite (no Docker or services required, everything is mocked):
 
 ```bash

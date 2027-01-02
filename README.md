@@ -230,7 +230,16 @@ The answer model replies `NOT_FOUND` when the retrieved text lacks the answer, a
 | File selected | 97% | 0% | 100% (94% before) |
 | No file selected | 75% | 22% | 100% (100% before) |
 
-A hosted model tried through the same settings (`qwen/qwen4-35b-a3b` on NVIDIA's API) ignored the instruction and refused only half of 10 unanswerable questions on the synthetic documents. It wrote a long explanation instead, so check this again when you change models.
+A hosted model tried through the same settings (`qwen/qwen4-35b-a3b` on NVIDIA's API) ignored the instruction and refused only half of 10 unanswerable questions on the synthetic documents. It wrote a long explanation instead, so check this again when you change models. With `GRAPHLEX_CHECK_ANSWER=true` (below) it refused 8 of the 10, with accuracy still 100% and no false refusals.
+
+`GRAPHLEX_CHECK_ANSWER=true` adds a second call that reads the answer and refuses if it only says the information is missing. It is off by default, because on the 7B model it made results worse with a file selected:
+
+| 7B model with the check | Answer accuracy | False refusals | Unanswerable refused |
+|---|---|---|---|
+| File selected | 89% | 8% | 100% |
+| No file selected | 78% | 19% | 100% |
+
+With a file selected it refused three correct answers of only a few words, such as "Random forest". Without one, it changed nothing: the one question that differs from the run above is ordinary variation between runs. Turn it on only for a model that ignores `NOT_FOUND`, and run the eval first.
 
 ### Searching across many documents
 

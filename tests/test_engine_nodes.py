@@ -1,6 +1,7 @@
 """Regression lock for the main.py state-seeding bug: summary_node must not KeyError
 when target_file is absent, and the full graph must run end-to-end via ask_graphlex."""
 
+from src.config import settings
 from src.engine import (
     decide_to_generate,
     generate_node,
@@ -92,6 +93,13 @@ def test_generate_node_produces_answer(fake_llm):
 
 def test_generate_node_turns_not_found_into_refusal(fake_llm):
     fake_llm(["**NOT_FOUND**"])
+    result = generate_node({"documents": ["context here"], "question": "what is the IBAN?"})
+    assert result == {"generation": "", "relevance": "no"}
+
+
+def test_generate_node_check_refuses_answer_that_says_missing(fake_llm, monkeypatch):
+    monkeypatch.setattr(settings, "check_answer", True)
+    fake_llm(["The invoice lists no IBAN.", "No."])
     result = generate_node({"documents": ["context here"], "question": "what is the IBAN?"})
     assert result == {"generation": "", "relevance": "no"}
 

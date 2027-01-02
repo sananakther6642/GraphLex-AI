@@ -56,6 +56,7 @@ services:
     environment:
       - GRAPHLEX_LLM_BASE_URL=http://vllm-chat:8000/v1
       - GRAPHLEX_LLM_MODEL=${CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      - GRAPHLEX_CHECK_ANSWER=${GRAPHLEX_CHECK_ANSWER:-false}
       - GRAPHLEX_EMBEDDING_BASE_URL=http://vllm-embed:8000/v1
       - GRAPHLEX_QDRANT_URL=http://qdrant:6333
     depends_on:

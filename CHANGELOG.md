@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 
 ### Added
 - README steps for running on a Mac with Ollama and the 7B model.
+- `GRAPHLEX_CHECK_ANSWER` setting (off by default): a second call refuses answers which only say the information is missing.
 
 ### Changed
 - When the answer model finds no answer in the retrieved text, the app now shows its normal refusal.

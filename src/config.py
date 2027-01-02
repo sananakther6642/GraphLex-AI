@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     llm_timeout: float = 60.0
     llm_max_retries: int = 2
+    # A second call that reads the answer and refuses if it only says the information is missing.
+    # For models that ignore the NOT_FOUND instruction.
+    check_answer: bool = False
     grader_model: str | None = None  # e.g. a LoRA adapter; falls back to llm_model
 
     # Embedding server (second vLLM instance in --task embed mode)

@@ -207,7 +207,7 @@ When the best hit is in the wrong document, the right text is missed, and a ques
 
 ## Evaluation
 
-`evals/questions.jsonl` holds 25 questions about two sample documents. Each question lists keywords that must appear in the retrieved chunks (`evidence`) and in the answer (`answer`). Some questions have no answer in the document, and the agent should refuse those.
+`evals/questions.jsonl` holds 49 questions about two sample documents and five synthetic German ones. The PDFs are not in the repository. Each question lists keywords that must appear in the retrieved chunks (`evidence`) and in the answer (`answer`). Some questions have no answer in the document, and the agent should refuse those.
 
 ```bash
 make eval                                            # indexes data/, then asks every question in-process
@@ -220,6 +220,17 @@ The report shows answer accuracy, retrieval hit rate, false refusals, correct re
 Latest run (30 questions, including 5 local invoice questions): answer accuracy 92%, retrieval hit rate 96%, false refusal rate 4%, correct refusal rate 100%, latency 17s p50 and 36s p95. The first run scored 81% with 15% false refusals, before the grader prompt was loosened. It ran on `qwen2.5:7b-instruct` and `all-minilm` through Ollama, with 400-character chunks because `all-minilm` has a short context window. The two remaining misses are a refusal on the inverted-index compression question and a retrieval miss on an invoice number.
 
 Questions about documents with personal data go in `evals/local/*.jsonl`, which is gitignored. So is `data/`, where the PDFs live, so each person brings their own copies.
+
+### When the text has no answer
+
+The answer model replies `NOT_FOUND` when the retrieved text lacks the answer, and the app shows its normal refusal. Measured on 54 questions, 18 of them unanswerable, over 55 documents:
+
+| 7B model | Answer accuracy | False refusals | Unanswerable refused |
+|---|---|---|---|
+| File selected | 97% | 0% | 100% (94% before) |
+| No file selected | 75% | 22% | 100% (100% before) |
+
+A hosted model tried through the same settings (`qwen/qwen4-35b-a3b` on NVIDIA's API) ignored the instruction and refused only half of 10 unanswerable questions on the synthetic documents. It wrote a long explanation instead, so check this again when you change models.
 
 ### Searching across many documents
 

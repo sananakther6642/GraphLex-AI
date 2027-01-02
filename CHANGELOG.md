@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow s
 - README steps for running on a Mac with Ollama and the 7B model.
 
 ### Changed
+- When the answer model finds no answer in the retrieved text, the app now shows its normal refusal.
+- Eval reports include each question and answer.
 - Each indexed chunk starts with its file name and first line, so search tells similar documents apart. Run `make reindex` to update an existing index.
 - With no file selected, each answer now comes from one document, which makes the app refuse more unanswerable questions. `GRAPHLEX_ONE_DOCUMENT_PER_ANSWER=false` restores the old behaviour.
 - Docker Compose publishes every port to the local machine only, and pins the Qdrant and vLLM versions.

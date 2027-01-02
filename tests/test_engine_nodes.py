@@ -90,6 +90,12 @@ def test_generate_node_produces_answer(fake_llm):
     assert result["generation"] == "The answer is 42."
 
 
+def test_generate_node_turns_not_found_into_refusal(fake_llm):
+    fake_llm(["**NOT_FOUND**"])
+    result = generate_node({"documents": ["context here"], "question": "what is the IBAN?"})
+    assert result == {"generation": "", "relevance": "no"}
+
+
 def test_decide_to_generate_relevant():
     assert decide_to_generate({"relevance": "yes", "loop_count": 0}) == "generate"
 

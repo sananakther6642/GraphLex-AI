@@ -36,6 +36,7 @@ def test_correct_answer_passes():
     q = _q(evidence=[["bully"]], answer=[["highest"]])
     s = score(_o(q, "The server with the highest ID.", ["uses the bully algorithm"]))
     assert s["passed"] and s["retrieval_hit"] and s["answer_correct"]
+    assert "answer" in s
 
 
 def test_refusing_an_answerable_question_fails_and_counts_as_false_refusal():

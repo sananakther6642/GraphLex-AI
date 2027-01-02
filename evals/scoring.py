@@ -69,8 +69,9 @@ def score(outcome: Outcome) -> dict:
     if outcome.error:
         return {"id": q.id, "kind": q.kind, "error": outcome.error, "passed": False}
 
+    said = {"question": q.question, "answer": outcome.answer}
     if not q.answerable:
-        return {"id": q.id, "kind": q.kind, "correct_refusal": outcome.refused, "passed": outcome.refused}
+        return {"id": q.id, "kind": q.kind, "correct_refusal": outcome.refused, "passed": outcome.refused, **said}
 
     retrieval_hit = matches("\n".join(outcome.sources), q.evidence) if q.evidence else None
     answer_ok = (not outcome.refused) and (matches(outcome.answer, q.answer) if q.answer else True)
@@ -81,6 +82,7 @@ def score(outcome: Outcome) -> dict:
         "answer_correct": answer_ok,
         "false_refusal": outcome.refused,
         "passed": answer_ok,
+        **said,
     }
 
 
